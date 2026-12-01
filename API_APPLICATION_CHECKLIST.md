@@ -153,18 +153,9 @@ App Review-e lagbe:
 
 ## 5. Server (developer-er kaj)
 
-- [ ] Coolify-te alada service: repo-r `Dockerfile` (Python backend, port 8000)
-- [ ] Persistent volume `/data`
-- [ ] Env:
-  ```text
-  APP_ENV=production
-  PUBLIC_BASE_URL=https://makagent.maktechgroup.com
-  TOKEN_ENCRYPTION_KEY=<generate>
-  MAKAGENT_DATA_DIR=/data
-  FORWARDED_ALLOW_IPS=127.0.0.1,<proxy IP>
-  ```
-- [ ] Key generate: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` — alada backup rakhun
-- [ ] **`/api/*` Coolify proxy theke sorasori backend-e route korun** (same domain, Host ar HTTPS header soho). Next.js rewrite diye production-e backend-er Host check atke dewar somvabona beshi (test kora hoyni). Rewrite use korle `BACKEND_URL` **build time-e** dite hoy.
+- [ ] Coolify-te **Docker Compose** resource: `compose.coolify.yaml` (website + backend ek sathe, `/data` volume soho). Puro step: **META_SETUP_GUIDE.md** Step 5
+- [ ] Env: `PUBLIC_BASE_URL`, `TOKEN_ENCRYPTION_KEY` (alada backup rakhun)
+- [ ] Domain shudhu `web` service-e (port 3000); backend publish korben na
 - [ ] Container terminal: `python -m backend.manage create-owner --email <apnar email>`
 - [ ] `https://makagent.maktechgroup.com/api/health` → 200
 - [ ] Database + key backup

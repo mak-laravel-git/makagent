@@ -1,15 +1,9 @@
 import type { NextConfig } from "next";
 
-// The optional Python backend (real Connections hub) is proxied same-origin so its
-// HttpOnly session cookie and CSRF token work without CORS.
-const BACKEND = process.env.BACKEND_URL || "http://localhost:8082";
-
+// /api/* is forwarded to the Python backend by src/app/api/[...path]/route.ts.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: { remotePatterns: [{ protocol: "https", hostname: "maktechgroup.com" }] },
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${BACKEND}/api/:path*` }];
-  },
   async redirects() {
     // OAuth callbacks in the backend redirect to the legacy page names.
     return [

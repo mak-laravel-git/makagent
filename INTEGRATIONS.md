@@ -110,7 +110,9 @@ Use localhost callbacks only where that provider explicitly allows the exact loc
 
 A public domain, DNS and hosting were **not purchased or provisioned**. The supplied Docker files are optional and have not been run in this environment; local Python execution has been tested. Budget, credentials and provider reviews remain yours to authorize.
 
-For a self-hosted deployment:
+For Coolify, use `compose.coolify.yaml` (website plus backend; see META_SETUP_GUIDE.md, step 5). The website forwards `/api/*` to the private backend and keeps the public Host and forwarded headers.
+
+For another self-hosted deployment:
 
 1. Provision a supported host you control; protect the server/operator account. Do not expose an unconfigured development server publicly.
 2. Set `APP_ENV=production`, a real HTTPS `PUBLIC_BASE_URL` and a stable `TOKEN_ENCRYPTION_KEY`. Populate only the provider apps you want to enable.

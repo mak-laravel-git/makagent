@@ -14,7 +14,7 @@ Log in with **Enter as Client** or **Enter as Admin**. Demo state lives in `loca
 
 ## Optional Python backend
 
-Real Connections hub lives in `backend/`. Proxied same-origin: `/api/*` → `BACKEND_URL` (default `http://localhost:8082`).
+Real Connections hub lives in `backend/`. Proxied same-origin by `src/app/api/[...path]/route.ts`: `/api/*` → `BACKEND_URL` (read at run time, default `http://localhost:8082`).
 
 ```sh
 python -m pip install -r backend/requirements.txt
@@ -25,9 +25,10 @@ See [INTEGRATIONS.md](INTEGRATIONS.md), [PROVIDER_SETUP.md](PROVIDER_SETUP.md), 
 
 ## Coolify
 
-- Base Directory: `/`
-- Install: `npm install`
-- Build: `npm run build`
-- Start: `npm run start`
-- Port: `3000`
-- Do **not** use `php artisan migrate` (this is not Laravel)
+Use a **Docker Compose** resource with `compose.coolify.yaml`. It runs the website (`web`, built from `Dockerfile.web`) and the backend (`makagent-api`, built from `Dockerfile`).
+
+- Set `PUBLIC_BASE_URL` and `TOKEN_ENCRYPTION_KEY` (provider values are optional).
+- Give the domain to `web` only, port `3000`. Never publish the backend: it trusts the headers `web` sends.
+- Steps: [META_SETUP_GUIDE.md](META_SETUP_GUIDE.md), step 5.
+
+A website-only deploy (build `npm run build`, start `npm run start`, port `3000`) also works, but `/api/*` returns 502 until `BACKEND_URL` points at a running backend.

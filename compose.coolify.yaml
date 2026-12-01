@@ -1,0 +1,58 @@
+# Production stack for Coolify: the Next.js site plus the Python backend.
+# Give the domain to the `web` service only (port 3000). The backend has no public
+# port; the site forwards /api/* to it over the private network.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    environment:
+      BACKEND_URL: http://makagent-api:8000
+    expose:
+      - "3000"
+    depends_on:
+      - makagent-api
+    restart: unless-stopped
+
+  makagent-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: production
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL, e.g. https://your-domain.example}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?Set TOKEN_ENCRYPTION_KEY and keep a backup}
+      MAKAGENT_DATA_DIR: /data
+      # Trusts the forwarded headers sent by `web`. Safe only while this service has
+      # no published port or domain.
+      FORWARDED_ALLOW_IPS: "*"
+      META_CLIENT_ID: ${META_CLIENT_ID:-}
+      META_CLIENT_SECRET: ${META_CLIENT_SECRET:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-}
+      META_LOGIN_CONFIG_ID: ${META_LOGIN_CONFIG_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      MESSAGE_RETENTION_DAYS: ${MESSAGE_RETENTION_DAYS:-90}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      THREADS_CLIENT_ID: ${THREADS_CLIENT_ID:-}
+      THREADS_CLIENT_SECRET: ${THREADS_CLIENT_SECRET:-}
+      THREADS_API_VERSION: ${THREADS_API_VERSION:-v1.0}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      WORDPRESS_ALLOWED_HOSTS: ${WORDPRESS_ALLOWED_HOSTS:-}
+    expose:
+      - "8000"
+    volumes:
+      - makagent-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8000/api/health',headers={'Host':os.environ['PUBLIC_BASE_URL'].split('://')[-1].strip('/'),'X-Forwarded-Proto':'https'}); urllib.request.urlopen(r,timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  makagent-data:

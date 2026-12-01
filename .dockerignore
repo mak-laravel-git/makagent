@@ -11,3 +11,6 @@ __pycache__
 *.key
 *.log
 *.zip
+node_modules
+.next
+tsconfig.tsbuildinfo

@@ -82,27 +82,31 @@ developers.facebook.com → My Apps → **Create App**
 
 ## Step 5 — Server (developer)
 
-Age code commit + push korun. (Purono code-e backend chalu-i hoto na: muche fela HTML folder khujto. Eta ekhon thik.)
+`compose.coolify.yaml` ek sathe website (`web`) ar Python backend (`makagent-api`) chalay. `/api/*` website nijei backend-e pathay, tai Coolify proxy-te alada route lage na. (Coolify-r menu-r naam version onujayi bodlate pare.)
 
-- [ ] Coolify-te alada service: Python backend (`Dockerfile`, port 8000, persistent `/data`)
-- [ ] `/api/*` proxy theke **sorasori backend-e** route (path prefix `/api` strip hobe na; Host ar `X-Forwarded-Proto: https` jabe)
-- [ ] Env:
+- [ ] Code `main`-e merge + push
+- [ ] Encryption key banan, safe jaygay backup rakhun (hariye gele save kora connection ar message pora jabe na):
+  ```powershell
+  python -c "import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+  ```
+- [ ] Coolify → **New resource** → ei Git repo, branch `main` → Build Pack **Docker Compose** → Compose file `/compose.coolify.yaml`
+- [ ] Environment variables (`APP_ENV`, `MAKAGENT_DATA_DIR`, `FORWARDED_ALLOW_IPS` compose file-ei set kora):
   ```text
-  APP_ENV=production
   PUBLIC_BASE_URL=https://makagent.maktechgroup.com
-  TOKEN_ENCRYPTION_KEY=<generate, alada backup>
-  MAKAGENT_DATA_DIR=/data
-  FORWARDED_ALLOW_IPS=127.0.0.1,<proxy IP / network>
+  TOKEN_ENCRYPTION_KEY=<upore banano key>
+  META_GRAPH_VERSION=v27.0
   META_CLIENT_ID=<App ID>
   META_CLIENT_SECRET=<App Secret>
-  META_GRAPH_VERSION=v27.0
   WHATSAPP_VERIFY_TOKEN=<nijer banano lomba random string>
   WHATSAPP_APP_SECRET=<WhatsApp app alada hole tar App Secret>
-  MESSAGE_RETENTION_DAYS=90
-  # META_LOGIN_CONFIG_ID=<dashboard chaile>
   ```
-- [ ] Key generate: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
-- [ ] Container terminal: `python -m backend.manage create-owner --email <email>`
+  Prothom deploy-e shudhu prothom 3 ta dilei backend chalu hobe; Meta-r value pore dite parben.
+- [ ] Purono website resource theke domain soran (stop korun), notun resource-er **`web`** service-e din: `https://makagent.maktechgroup.com:3000`. `makagent-api`-te **kono domain ba port publish korben na**
+- [ ] Deploy
+- [ ] Coolify → Terminal → `makagent-api` container:
+  ```sh
+  python -m backend.manage create-owner --email <email>
+  ```
 - [ ] `https://makagent.maktechgroup.com/api/health` → 200
 
 ### WhatsApp chalu kora
