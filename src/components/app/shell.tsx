@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import {
   Activity, BarChart3, Bell, BookOpen, Bot, Boxes, CalendarDays, ChevronsLeft, ChevronsRight, CreditCard, FileText, Gauge, LayoutDashboard,
-  LifeBuoy, LogOut, Menu, MessageSquareText, MessagesSquare, Moon, Package, Plug, Search, Settings, ShieldCheck, Sun, Users, X, Cpu, Radio, Wallet, ClipboardList, ShoppingBag, Megaphone, Eye,
+  LifeBuoy, LogOut, Menu, MessageSquareText, MessageCircle, MessagesSquare, Moon, Package, Plug, Search, Settings, ShieldCheck, Sun, Users, X, Cpu, Radio, Wallet, ClipboardList, ShoppingBag, Megaphone, Eye,
 } from "lucide-react";
 import { Brand, Glyph } from "@/components/site/brand";
 import { Avatar, Badge } from "@/components/ui";
@@ -21,6 +21,7 @@ const clientNav: NavGroup[] = [
   { title: "Workspace", items: [
     { href: "/app/overview", label: "Overview", Icon: LayoutDashboard },
     { href: "/app/inbox", label: "Inbox", Icon: MessagesSquare, badge: "inbox" },
+    { href: "/app/whatsapp", label: "WhatsApp (live)", Icon: MessageCircle },
     { href: "/app/orders", label: "Orders & leads", Icon: ShoppingBag },
     { href: "/app/analytics", label: "Analytics", Icon: BarChart3 },
   ] },

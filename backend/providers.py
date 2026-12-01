@@ -1,4 +1,4 @@
-"""Live read/identity adapters. No send, publish, approval or mock success paths."""
+"""Live read/identity adapters. No publish, approval or mock success paths (WhatsApp messaging lives in whatsapp.py)."""
 from __future__ import annotations
 import asyncio, base64, hashlib, ipaddress, json, re, socket
 from urllib.parse import urlencode, urlsplit, quote

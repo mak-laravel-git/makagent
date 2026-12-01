@@ -65,10 +65,19 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id T
 CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS connections_owner ON connections(user_id);
 CREATE INDEX IF NOT EXISTS events_owner ON events(user_id,id);
+CREATE TABLE IF NOT EXISTS wa_contacts(id TEXT PRIMARY KEY,connection_id TEXT NOT NULL REFERENCES connections(id) ON DELETE CASCADE,user_id TEXT NOT NULL,phone_hash TEXT,bsuid_hash TEXT,sealed TEXT NOT NULL,last_inbound INTEGER,last_message INTEGER NOT NULL,unread INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS wa_messages(id TEXT PRIMARY KEY,contact_id TEXT NOT NULL REFERENCES wa_contacts(id) ON DELETE CASCADE,connection_id TEXT NOT NULL,wamid TEXT,direction TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,sealed TEXT NOT NULL,error_code TEXT,created_at INTEGER NOT NULL,UNIQUE(connection_id,wamid));
+CREATE TABLE IF NOT EXISTS wa_orphan_status(connection_id TEXT NOT NULL,wamid TEXT NOT NULL,status TEXT NOT NULL,error_code TEXT,created_at INTEGER NOT NULL,PRIMARY KEY(connection_id,wamid));
+CREATE INDEX IF NOT EXISTS wa_contacts_owner ON wa_contacts(connection_id,last_message);
+CREATE INDEX IF NOT EXISTS wa_contacts_phone ON wa_contacts(connection_id,phone_hash);
+CREATE INDEX IF NOT EXISTS wa_contacts_bsuid ON wa_contacts(connection_id,bsuid_hash);
+CREATE INDEX IF NOT EXISTS wa_messages_thread ON wa_messages(contact_id,created_at);
 '''
 class DB:
     def __init__(self, cfg):
         self.path = cfg.data_dir/'connections.sqlite3'
+        days=cfg.env('MESSAGE_RETENTION_DAYS')
+        self.retention_days=int(days) if re.fullmatch(r'[1-9]\d{0,2}',days) and int(days)<=365 else 90
         with self.open() as c:
             version=c.execute('PRAGMA user_version').fetchone()[0]
             if version not in (0,1): raise RuntimeError('Unsupported database schema; migrate before starting.')
@@ -88,6 +97,10 @@ class DB:
     def prune(self):
         with self.open() as c:
             for t in ('sessions','oauth_states','pending','limits'):c.execute(f'DELETE FROM {t} WHERE expires_at < ?',(now(),))
+            cutoff=now()-self.retention_days*86400
+            c.execute('DELETE FROM wa_messages WHERE created_at < ?',(cutoff,))
+            c.execute('DELETE FROM wa_contacts WHERE last_message < ?',(cutoff,))
+            c.execute('DELETE FROM wa_orphan_status WHERE created_at < ?',(now()-86400,))
     def limit(self, key, count, seconds):
         with self.open(True) as c:
             r=c.execute('SELECT * FROM limits WHERE key=?',(key,)).fetchone()

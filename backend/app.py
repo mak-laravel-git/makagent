@@ -7,11 +7,11 @@ import httpx
 from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, ConfigDict
-from .core import Settings, DB, ROOT, PASSWORDS, digest, now
+from .core import Settings, DB, PASSWORDS, digest, now
 from . import providers as P
+from . import whatsapp
 
 class Input(BaseModel): model_config=ConfigDict(extra='forbid')
 class Login(Input):
@@ -51,7 +51,8 @@ def create_app(settings=None,transport=None):
         if not allowed:return JSONResponse({'code':'invalid_host','message':'Host is not allowed.'},400)
         if cfg.production and request.url.scheme!='https':
             return RedirectResponse(cfg.public_url+request.url.path+('?' + request.url.query if request.url.query else ''),308)
-        if request.url.path.startswith('/api/') and request.method in ('POST','PUT','PATCH','DELETE'):
+        # The webhook comes from Meta's servers (no Origin); it is authenticated by its signature and size-limited in the route.
+        if request.url.path.startswith('/api/') and request.url.path!=whatsapp.WEBHOOK_PATH and request.method in ('POST','PUT','PATCH','DELETE'):
             origin=request.headers.get('origin')
             permitted={cfg.public_url}
             if not cfg.production:
@@ -82,7 +83,7 @@ def create_app(settings=None,transport=None):
     @app.exception_handler(RequestValidationError)
     async def validation(req,e):
         # Never echo submitted credentials, even when validation fails.
-        return JSONResponse({'code':'invalid_input','message':'Check the required fields and input lengths.','fields':list({str(x['loc'][-1]) if str(x['loc'][-1]) in ('email','password','token','chat_id','webhook_url','site_url','username','application_password','waba_id','phone_id','flow','accounts') else 'unknown_field' for x in e.errors()})},422)
+        return JSONResponse({'code':'invalid_input','message':'Check the required fields and input lengths.','fields':list({str(x['loc'][-1]) if str(x['loc'][-1]) in ('email','password','token','chat_id','webhook_url','site_url','username','application_password','waba_id','phone_id','flow','accounts','text','to','thread_id','template','language','params','opt_in') else 'unknown_field' for x in e.errors()})},422)
     @app.exception_handler(P.ProviderError)
     async def provider_error(req,e):return JSONResponse({'code':e.code,'message':e.message},503 if e.code=='provider_unavailable' else 400)
     @app.exception_handler(Exception)
@@ -95,8 +96,10 @@ def create_app(settings=None,transport=None):
             row=c.execute('SELECT s.*,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires_at>?',(digest(value),now())).fetchone()
         if not row:fail('authentication_required','Your session expired. Sign in again.',401)
         return dict(row)
-    def write(request:Request,s=Depends(session)):
-        if not hmac.compare_digest(request.headers.get('x-csrf-token',''),s['csrf']):fail('csrf_required','Refresh this page and retry the action.',403)
+    def csrf(request:Request,s=Depends(session)):
+        if not hmac.compare_digest(request.headers.get('x-csrf-token','').encode(),s['csrf'].encode()):fail('csrf_required','Refresh this page and retry the action.',403)
+        return s
+    def write(s=Depends(csrf)):
         if not db.limit('operations:'+s['user_id'],80,300):fail('rate_limited','Too many operations. Wait before trying again.',429)
         return s
     def own(id,user):
@@ -118,7 +121,7 @@ def create_app(settings=None,transport=None):
     @app.get('/api/health')
     async def health():
         with db.open() as c:ready=c.execute('SELECT COUNT(*) FROM users').fetchone()[0]>0
-        return {'service':'makagent-connections','version':'1.0.0','owner_ready':ready,'production':cfg.production,'mode':'live-adapters','publishing_enabled':False}
+        return {'service':'makagent-connections','version':'1.0.0','owner_ready':ready,'production':cfg.production,'mode':'live-adapters','publishing_enabled':False,'whatsapp_messaging':True}
     @app.post('/api/auth/login')
     async def login(body:Login,request:Request):
         db.prune()
@@ -244,12 +247,8 @@ def create_app(settings=None,transport=None):
         return {'ok':True,'notice':'Encrypted local credentials removed. Revoke the app, webhook, bot token or Application Password at the provider separately if required.'}
     @app.get('/')
     async def root():return RedirectResponse('/app/connections.html',307)
-    for folder in ('assets','app','admin','tools'):app.mount('/'+folder,StaticFiles(directory=ROOT/folder),name=folder)
-    public_files={p.name for p in ROOT.glob('*.html')}|{'README.md','DEMO_SCRIPT.md','QA_REPORT.md','SPEC.md','PHASES.md','INTEGRATIONS.md','PROVIDER_SETUP.md','SECURITY.md'}
-    @app.get('/{filename}')
-    async def public_file(filename:str):
-        if filename not in public_files or not (ROOT/filename).is_file():raise HTTPException(404)
-        return FileResponse(ROOT/filename)
+    # The web interface is the Next.js app; this service only answers /api/* (and the root redirect above).
+    whatsapp.register(app,cfg,db,session,csrf,own,fail)
     return app
 
 # Factory startup: python -m uvicorn backend.app:create_app --factory ...

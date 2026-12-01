@@ -5,20 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, ExternalLink, KeyRound, LogIn, LogOut, RefreshCw, ServerOff, ShieldCheck, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Skeleton, StatusBadge } from "@/components/ui";
 import { useUI } from "@/components/providers";
+import { api } from "@/lib/backend";
 
 type Provider = { id: string; name: string; description: string; method: "oauth" | "credential"; configured: boolean; missing: string[]; callback?: string; docs?: string };
 type Conn = { id: string; provider: string; name: string; kind: string; status: string; last_verified?: number; expires_at?: number | null; error_code?: string | null };
 type Acct = { provider: string; external_id: string; name: string; kind: string };
 
 const errors: Record<string, string> = { session_expired: "Your backend session expired. Sign in and try again.", invalid_state: "The authorization session was invalid or expired. Start again.", permission_denied: "Permission was declined at the provider.", no_accounts: "No eligible accounts were found for that authorization.", invalid_code: "The provider returned an invalid code." };
-
-async function api<T = any>(path: string, opts: RequestInit & { csrf?: string } = {}): Promise<T> {
-  const { csrf, ...init } = opts;
-  const res = await fetch(path, { credentials: "include", ...init, headers: { "Content-Type": "application/json", ...(csrf ? { "X-CSRF-Token": csrf } : {}), ...(init.headers || {}) } });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body?.detail?.message || body?.message || `Request failed (${res.status})`), { status: res.status });
-  return body;
-}
 
 export default function ConnectionsPage() {
   return <Suspense><Connections /></Suspense>;
@@ -76,7 +69,7 @@ function Connections() {
     telegram: [["token", "Bot token", "password"], ["chat_id", "Channel or group chat ID", "text"]],
     discord: [["webhook_url", "Webhook URL", "password"]],
     wordpress: [["site_url", "Site URL (https)", "text"], ["username", "Username", "text"], ["application_password", "Application Password", "password"]],
-    whatsapp: [["token", "System-user token", "password"]],
+    whatsapp: [["token", "System-user token", "password"], ["waba_id", "WhatsApp Business Account (WABA) ID", "text"], ["phone_id", "Phone number ID", "text"]],
   };
 
   return (

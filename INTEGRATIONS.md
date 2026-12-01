@@ -24,9 +24,21 @@ A provider response must pass the implemented identity/permission checks before 
 
 **Not connected yet:** no developer credentials, real account grants, registered callback domain or provider approvals were supplied. The delivered app therefore starts with **no owner account and zero connected accounts**. It does not call providers until an authenticated user deliberately starts an action. Automated tests use mocked upstream responses and are not proof of a live authorization.
 
+### WhatsApp messaging
+
+For a connected WhatsApp number the service also provides:
+
+- a webhook receiver at `/api/webhooks/whatsapp` (verify-token handshake, `X-Hub-Signature-256` check, duplicate-safe);
+- text and delivery-status ingestion, including customers identified only by a business-scoped user ID (media shows as a label, it is not downloaded);
+- free-text replies inside the 24-hour window and approved text templates (with an opt-in confirmation) outside it;
+- subscribing the app to the WhatsApp Business Account's webhooks;
+- encrypted message storage, removed after `MESSAGE_RETENTION_DAYS` (default 90) or when the connection is removed.
+
+The web page is `/app/whatsapp`. Tests: `python3 tests/whatsapp.test.py` (mocked upstream, not a live Meta check).
+
 ### Not implemented
 
-Publishing/sending, media upload, inbox/comment synchronization, durable jobs, webhook subscriptions/receivers, delivery receipts, provider-side grant revocation, WhatsApp Embedded Signup, organization-page LinkedIn posting, direct Instagram Login, WordPress.com OAuth, team sharing/RBAC, MFA/SSO, self-service signup/password reset/email verification, payment integration and a production compliance program. Existing simulated Posts/Inbox/AI/Monitoring are **not** wired to the live tokens.
+Facebook/Instagram messaging, publishing, media upload/download, comment synchronization, durable jobs, provider-side grant revocation, WhatsApp Embedded Signup, organization-page LinkedIn posting, direct Instagram Login, WordPress.com OAuth, team sharing/RBAC, MFA/SSO, self-service signup/password reset/email verification, payment integration and a production compliance program. Existing simulated Posts/Inbox/AI/Monitoring are **not** wired to the live tokens.
 
 ## Start locally
 

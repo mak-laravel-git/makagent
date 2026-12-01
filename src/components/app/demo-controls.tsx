@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { SlidersHorizontal, RotateCcw } from "lucide-react";
 import { Button, Modal, Switch, Select } from "@/components/ui";
 import { store, useStore } from "@/lib/store";
@@ -11,6 +12,7 @@ export function DemoControls({ admin }: { admin?: boolean }) {
   const { toast, confirm } = useUI();
   const demo = useStore<any>("demo", {});
   const [open, setOpen] = useState(false);
+  const path = usePathname();
   const set = (k: string, v: any) => store.set(`demo.${k}`, v);
 
   const reset = async () => {
@@ -27,6 +29,9 @@ export function DemoControls({ admin }: { admin?: boolean }) {
     ["WhatsApp reply window expired", "Composer is replaced by an approved-template flow.", <Switch key="c" checked={!!demo.windowExpired} onChange={(v) => set("windowExpired", v)} label="WhatsApp reply window expired" />],
     ["Simulate failed payment", "The next billing action fails until you turn this off.", <Switch key="d" checked={!!demo.paymentFailed} onChange={(v) => set("paymentFailed", v)} label="Simulate failed payment" />],
   ];
+
+  // Live pages show real data: demo scenarios do not apply there (and the button would cover the composer).
+  if (path.startsWith("/app/whatsapp")) return null;
 
   return (
     <>

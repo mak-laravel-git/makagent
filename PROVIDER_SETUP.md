@@ -84,7 +84,7 @@ Use **INTEGRATIONS.md** to start the backend and create its real owner. Do not s
 3. Create a system user and assign only the required app/business assets. Obtain a suitably permissioned token, WABA ID and phone-number ID; Meta documents the system-user token/asset setup and permission family. [1](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) [5](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/)
 4. Choose **Add business phone** and submit those credentials through the masked real form. The implementation lists accessible WABA phone numbers and requires an exact phone-number-ID match.
 5. This is **not Embedded Signup**, OTP registration, display-name review or a send-message test. Identity/asset verification does not prove production sending readiness. Provider requirements for managing other businesses can include Advanced Access. [9](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/overview)
-6. Real messaging consent, templates, webhook receiver/signatures and messaging-window handling remain additional work; the demo’s sample policy guards are not a live backend implementation.
+6. Messaging: set `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET`, add `<PUBLIC_BASE_URL>/api/webhooks/whatsapp` as the callback URL in the Meta app, subscribe the `messages` field, then press **Subscribe webhooks** on `/app/whatsapp`. Collecting and proving customer opt-in remains your responsibility; templates are created in WhatsApp Manager. See **META_SETUP_GUIDE.md**.
 
 ## Before you call this live
 
